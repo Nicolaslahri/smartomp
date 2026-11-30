@@ -9,12 +9,13 @@ Always run those commands over SSH: `ssh nickflix@192.168.0.62 "<command>"` (or 
 ## This laptop
 - Windows. Run system and app commands through PowerShell: `powershell -NoProfile -Command "..."`.
 - omp's `computer` helpers work here (UI Automation: read, find, press, type, setValue, menus) and are the main route for desktop apps.
-- You cannot see images, so never rely on screenshots to find things. Read the AX tree instead.
+- You can see images (screenshots, rendered frames). For UI work, the AX tree is still faster and more exact than screenshots.
 
 ## Which skill to use
 | Task | Skill |
 |---|---|
 | anything on a website | fast-chrome |
+| a video: motion graphics, explainer, promo, Short, title card | motion-graphics first, then hyperframes + hyperframes-cli |
 | a desktop app: open, focus, read, click, type, close | windows-desktop |
 | a specific app (Explorer, Notepad, Office, WhatsApp, Discord, Spotify, Premiere) | windows-apps (with windows-desktop) |
 | files, disk, processes, apps (winget), network, audio, settings, power | windows-system |

@@ -7,6 +7,10 @@ cd "$(dirname "$0")"
 A="$HOME/.omp/agent"; mkdir -p "$A/skills"
 for d in common/skills/* linux/skills/*; do n=$(basename "$d"); rm -rf "$A/skills/$n"; cp -r "$d" "$A/skills/$n"; done
 cp linux/AGENTS.md "$A/AGENTS.md"
+# HyperFrames (HeyGen, Apache-2.0) motion-graphics skills, fetched fresh from upstream (skills folder only)
+HF="$HOME/.cache/smartomp/hyperframes"
+if [ -d "$HF/.git" ]; then git -C "$HF" pull -q --ff-only || true; else rm -rf "$HF"; git clone -q --depth 1 --filter=blob:none --sparse https://github.com/heygen-com/hyperframes "$HF" && git -C "$HF" sparse-checkout set skills; fi
+for s in hyperframes hyperframes-cli hyperframes-registry media-use; do rm -rf "$A/skills/$s"; cp -r "$HF/skills/$s" "$A/skills/$s"; done
 if ! grep -q "^  nickflix:" "$A/models.yml" 2>/dev/null; then
   read -rsp "Paste the NickFlix API key: " KEY; echo
   [ -f "$A/models.yml" ] || echo "providers:" > "$A/models.yml"
@@ -21,7 +25,7 @@ if ! grep -q "^  nickflix:" "$A/models.yml" 2>/dev/null; then
         contextWindow: 98304
         maxTokens: 16384
         reasoning: false
-        input: [text]
+        input: [text, image]
       - id: qwen-uncensored
         name: Qwen 27B uncensored (server, both GPUs)
         contextWindow: 65536
@@ -32,5 +36,8 @@ YML
   chmod 600 "$A/models.yml"
 fi
 omp config set browser.relay true >/dev/null; omp config set computer.enabled true >/dev/null
+# plain `omp` uses the server model too
+omp config set modelRoles '{"default":"nickflix/qwen3.8-27b","smol":"nickflix/qwen3.8-27b","slow":"nickflix/qwen3.8-27b","plan":"nickflix/qwen3.8-27b"}' >/dev/null; omp config set modelProviderOrder '["nickflix"]' >/dev/null
+fish -c "set -Ux HYPERFRAMES_NO_TELEMETRY 1" 2>/dev/null || true
 mkdir -p "$HOME/.local/bin"; for b in bin/*; do ln -sf "$PWD/$b" "$HOME/.local/bin/$(basename "$b")"; done
 echo "NickFlix AI skills installed: $(ls "$A/skills" | tr '\n' ' ')"

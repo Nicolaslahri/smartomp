@@ -23,7 +23,10 @@ git clone https://github.com/Nicolaslahri/smartomp ~/smartomp && ~/smartomp/inst
 Update later: `smartomp update`. Other commands: `smartomp status`, `smartomp model bonsai|qwen`, `nickflix`, `qwen-ai`.
 
 ## Models on the server (port 8090, one at a time)
-- `qwen3.8-27b`: NickFlix AI (Bonsai), the default, ~160 tok/s.
+- `qwen3.8-27b`: NickFlix AI (Bonsai), the default, ~160 tok/s, sees images (vision module).
 - `qwen-uncensored`: Huihui Qwen 27B abliterated, both GPUs, ~55 tok/s. Switch on the server with `~/ai/use-model.sh qwen|bonsai`.
 
 No secrets are stored in this repo.
+
+## Motion graphics
+The [HyperFrames](https://github.com/heygen-com/hyperframes) skills (HeyGen, Apache-2.0) are fetched fresh from upstream by the installers, plus our own `motion-graphics` house rules (no telemetry, no cloud, local render, quality bar). Ask: "make a 30 second video about ...".

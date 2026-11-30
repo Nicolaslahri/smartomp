@@ -11,12 +11,13 @@ Example: `ssh -o BatchMode=yes nickflix@192.168.0.62 'df -h /mnt/storage; docker
 - CachyOS (Arch), **Hyprland 0.57** (Wayland, Lua dispatchers). Login shell fish; run your commands as bash. User `nicolas`.
 - Installed: `hyprctl`, `ydotool` (the daemon is running), `grim`, `wl-copy`/`wl-paste`, `notify-send`, `wpctl`, `gtk-launch`, `gio`, `paru`, `tailscale`, Google Chrome, Discord, Obsidian, Steam, the foot terminal.
 - NOT installed: playerctl, VS Code.
-- You cannot see images. omp screenshots and omp input do not work on this Wayland setup. Reading app windows through AX does work.
+- You CAN see images that you open (PNG/JPG snapshots, rendered frames). omp screenshots and omp input do not work on this Wayland setup; reading app windows through AX does.
 
 ## Which skill to use
 | Task | Skill |
 |---|---|
 | anything on a website | fast-chrome |
+| a video: motion graphics, explainer, promo, Short, title card | motion-graphics first, then hyperframes + hyperframes-cli |
 | a desktop app: open, focus, type, read, close | hyprland-desktop |
 | a specific app (Discord, Spotify, Obsidian, Steam, ...) | linux-apps (with hyprland-desktop) |
 | files, disk, processes, packages, network, audio on THIS PC | linux-system |

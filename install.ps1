@@ -13,12 +13,10 @@ if (-not (Get-Command bun -ErrorAction SilentlyContinue)) {
   powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://bun.sh/install.ps1 | iex"
   $env:Path = "$HOME\.bun\bin;$env:Path"
 }
-# 2. oh-my-pi
-if (-not (Get-Command omp -ErrorAction SilentlyContinue)) {
-  Write-Host "Installing oh-my-pi (omp)..."
-  bun install -g @oh-my-pi/pi-coding-agent
-  $env:Path = "$HOME\.bun\bin;$env:Path"
-}
+# 2. oh-my-pi (install or update to latest)
+Write-Host "Installing/updating oh-my-pi (omp)..."
+bun install -g @oh-my-pi/pi-coding-agent@latest
+$env:Path = "$HOME\.bun\bin;$env:Path"
 
 # 3. Skills + ground rules from the repo
 $tmp = Join-Path $env:TEMP "smartomp"
@@ -34,6 +32,17 @@ foreach ($d in @("common\skills", "windows\skills")) {
   }
 }
 Copy-Item (Join-Path $src.FullName "windows\AGENTS.md") (Join-Path $Agent "AGENTS.md") -Force
+# HyperFrames motion-graphics skills (HeyGen, Apache-2.0): only the skills folder, file by file
+$tree = Invoke-RestMethod "https://api.github.com/repos/heygen-com/hyperframes/git/trees/main?recursive=1"
+foreach ($s in @("hyperframes","hyperframes-cli","hyperframes-registry","media-use")) {
+  $dst = Join-Path $Agent "skills\$s"; Remove-Item $dst -Recurse -Force -ErrorAction SilentlyContinue
+  $tree.tree | Where-Object { $_.type -eq "blob" -and $_.path -like "skills/$s/*" } | ForEach-Object {
+    $out = Join-Path $Agent ($_.path -replace "^skills/","skills\" -replace "/","\")
+    New-Item -ItemType Directory -Force (Split-Path $out) | Out-Null
+    Invoke-WebRequest "https://raw.githubusercontent.com/heygen-com/hyperframes/main/$($_.path)" -OutFile $out -UseBasicParsing
+  }
+}
+[Environment]::SetEnvironmentVariable("HYPERFRAMES_NO_TELEMETRY","1","User"); $env:HYPERFRAMES_NO_TELEMETRY = "1"
 Write-Host "Skills and rules installed."
 
 # 4. Model entry (server address + key)
@@ -57,7 +66,7 @@ if (-not ((Test-Path $models) -and (Select-String -Path $models -Pattern "^\s+ni
         contextWindow: 98304
         maxTokens: 16384
         reasoning: false
-        input: [text]
+        input: [text, image]
       - id: qwen-uncensored
         name: Qwen 27B uncensored (server, both GPUs)
         contextWindow: 65536
@@ -72,6 +81,9 @@ if (-not ((Test-Path $models) -and (Select-String -Path $models -Pattern "^\s+ni
 omp config set browser.relay true | Out-Null
 omp config set computer.enabled true | Out-Null
 omp browser-relay install | Out-Null
+# plain `omp` uses the server model too
+omp config set modelRoles '{"default":"nickflix/qwen3.8-27b","smol":"nickflix/qwen3.8-27b","slow":"nickflix/qwen3.8-27b","plan":"nickflix/qwen3.8-27b"}' | Out-Null
+omp config set modelProviderOrder '["nickflix"]' | Out-Null
 
 # 6. `nickflix` command
 $cmd = Join-Path "$HOME\.bun\bin" "nickflix.cmd"
