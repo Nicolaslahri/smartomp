@@ -23,7 +23,7 @@ services:
       -m /models/Ternary-Bonsai-2.5-27B-PTQ1_0-mtp.gguf --mmproj /models/Ternary-Bonsai-2.5-27B-mmproj-Q8_0.gguf
       -ngl 99 -c 98304 -np 1 -fa on -ctk q8_0 -ctv q8_0 -b 2048 -ub 512 --fit off
       --spec-type draft-mtp --spec-draft-n-min 0 --spec-draft-n-max 3 --spec-draft-p-min 0.1
-      --jinja --alias qwen3.8-27b --reasoning off
+      --jinja --alias qwen3.8-27b --reasoning auto
       --reasoning-budget 4096
       --host 0.0.0.0 --port 8090 --metrics
     healthcheck:

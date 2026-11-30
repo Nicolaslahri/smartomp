@@ -29,6 +29,37 @@ HOP = {"host", "content-length", "transfer-encoding", "connection", "accept-enco
 
 session: ClientSession = None  # type: ignore
 
+# Server-wide thinking level, set from the AI page (home.shizuka.in/ai) via datatrack.
+# off = no thinking (short replies, small context); low / medium = think first.
+SETTINGS_FILE = os.environ.get("SETTINGS_FILE", "/data/settings.json")
+THINKING_LEVELS = ("off", "low", "medium")
+settings = {"thinking": "medium"}
+try:
+    with open(SETTINGS_FILE) as f:
+        settings.update(json.load(f))
+except (OSError, ValueError):
+    pass
+
+
+def save_settings():
+    tmp = SETTINGS_FILE + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(settings, f)
+    os.replace(tmp, SETTINGS_FILE)
+
+
+def apply_thinking(body):
+    """Add the server-wide thinking level, unless the app chose one itself."""
+    kw = dict(body.get("chat_template_kwargs") or {})
+    if "enable_thinking" in kw or "reasoning_effort" in kw:
+        return body
+    level = settings.get("thinking", "medium")
+    if level == "off":
+        kw["enable_thinking"] = False
+    else:
+        kw["reasoning_effort"] = level
+    return {**body, "chat_template_kwargs": kw}
+
 
 def log(*a):
     print(dt.datetime.now().strftime("%H:%M:%S"), *a, flush=True)
@@ -307,6 +338,15 @@ async def forward(request, data: bytes):
 async def handle(request):
     data = await request.read()
     path = request.rel_url.path
+    if path == "/nickflix/settings":
+        if request.method == "POST":
+            t = request.rel_url.query.get("thinking", "")
+            if t not in THINKING_LEVELS:
+                return web.json_response({"ok": False, "reason": "thinking must be off, low or medium"}, status=400)
+            settings["thinking"] = t
+            save_settings()
+            log("settings: thinking ->", t)
+        return web.json_response({"ok": True, **settings})
     if request.method == "GET" and path in ("/v1/models", "/models"):
         async with session.get(UPSTREAM + path) as r:
             d = await r.json(content_type=None)
@@ -321,8 +361,11 @@ async def handle(request):
             body = json.loads(data)
         except ValueError:
             body = None
-        if isinstance(body, dict) and body.get("model") == WEB_MODEL:
-            return await handle_web_chat(request, body)
+        if isinstance(body, dict):
+            body = apply_thinking(body)
+            if body.get("model") == WEB_MODEL:
+                return await handle_web_chat(request, body)
+            data = json.dumps(body).encode()
     return await forward(request, data)
 
 

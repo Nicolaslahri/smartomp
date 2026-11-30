@@ -13,3 +13,5 @@ services:
       LISTEN: "192.168.0.62:8090,100.90.21.7:8090"
       UPSTREAM: http://127.0.0.1:8089
       SEARXNG: http://127.0.0.1:8898
+    volumes:
+      - ./data:/data
