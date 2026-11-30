@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# NickFlix AI installer for Linux (Hyprland PC). Run from the repo:  ./install.sh
+# Syncs the common + linux skills and the ground rules into ~/.omp/agent. Never touches models.yml if a nickflix entry exists.
+set -e
+cd "$(dirname "$0")"
+A="$HOME/.omp/agent"; mkdir -p "$A/skills"
+for d in common/skills/* linux/skills/*; do n=$(basename "$d"); rm -rf "$A/skills/$n"; cp -r "$d" "$A/skills/$n"; done
+cp linux/AGENTS.md "$A/AGENTS.md"
+if ! grep -q "^  nickflix:" "$A/models.yml" 2>/dev/null; then
+  read -rsp "Paste the NickFlix API key: " KEY; echo
+  [ -f "$A/models.yml" ] || echo "providers:" > "$A/models.yml"
+  cat >> "$A/models.yml" <<YML
+  nickflix:
+    baseUrl: http://192.168.0.62:8090/v1
+    api: openai-completions
+    apiKey: $KEY
+    models:
+      - id: qwen3.8-27b
+        name: NickFlix AI
+        contextWindow: 98304
+        maxTokens: 16384
+        reasoning: false
+        input: [text]
+      - id: qwen-uncensored
+        name: Qwen 27B uncensored (server, both GPUs)
+        contextWindow: 65536
+        maxTokens: 16384
+        reasoning: false
+        input: [text]
+YML
+  chmod 600 "$A/models.yml"
+fi
+omp config set browser.relay true >/dev/null; omp config set computer.enabled true >/dev/null
+echo "NickFlix AI skills installed: $(ls "$A/skills" | tr '\n' ' ')"

@@ -1,0 +1,81 @@
+# NickFlix AI installer for Windows. One line in PowerShell:
+#   irm https://raw.githubusercontent.com/Nicolaslahri/nickflix-ai/main/install.ps1 | iex
+# Installs oh-my-pi (omp), the Windows + common skills, ground rules, the NickFlix model entry and a `nickflix` command.
+# The API key is asked once and stored only in %USERPROFILE%\.omp\agent\models.yml (never in git).
+$ErrorActionPreference = "Stop"
+$Repo = "Nicolaslahri/nickflix-ai"
+$Agent = Join-Path $HOME ".omp\agent"
+Write-Host "== NickFlix AI setup ==" -ForegroundColor Cyan
+
+# 1. Bun (runtime for omp)
+if (-not (Get-Command bun -ErrorAction SilentlyContinue)) {
+  Write-Host "Installing Bun..."
+  powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://bun.sh/install.ps1 | iex"
+  $env:Path = "$HOME\.bun\bin;$env:Path"
+}
+# 2. oh-my-pi
+if (-not (Get-Command omp -ErrorAction SilentlyContinue)) {
+  Write-Host "Installing oh-my-pi (omp)..."
+  bun install -g @oh-my-pi/pi-coding-agent
+  $env:Path = "$HOME\.bun\bin;$env:Path"
+}
+
+# 3. Skills + ground rules from the repo
+$tmp = Join-Path $env:TEMP "nickflix-ai"
+Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+Invoke-WebRequest "https://github.com/$Repo/archive/refs/heads/main.zip" -OutFile "$tmp.zip"
+Expand-Archive "$tmp.zip" $tmp -Force
+$src = Get-ChildItem $tmp | Select-Object -First 1
+New-Item -ItemType Directory -Force (Join-Path $Agent "skills") | Out-Null
+foreach ($d in @("common\skills", "windows\skills")) {
+  Get-ChildItem (Join-Path $src.FullName $d) -Directory | ForEach-Object {
+    $dst = Join-Path $Agent "skills\$($_.Name)"; Remove-Item $dst -Recurse -Force -ErrorAction SilentlyContinue
+    Copy-Item $_.FullName $dst -Recurse
+  }
+}
+Copy-Item (Join-Path $src.FullName "windows\AGENTS.md") (Join-Path $Agent "AGENTS.md") -Force
+Write-Host "Skills and rules installed."
+
+# 4. Model entry (server address + key)
+$models = Join-Path $Agent "models.yml"
+if (-not ((Test-Path $models) -and (Select-String -Path $models -Pattern "^\s+nickflix:" -Quiet))) {
+  $base = $null
+  foreach ($h in @("192.168.0.62", "100.90.21.7")) {
+    try { Invoke-WebRequest "http://${h}:8090/health" -TimeoutSec 3 -UseBasicParsing | Out-Null; $base = "http://${h}:8090/v1"; break } catch {}
+  }
+  if (-not $base) { $base = "http://100.90.21.7:8090/v1"; Write-Host "Server not reachable right now; using the Tailscale address." -ForegroundColor Yellow }
+  $key = Read-Host "Paste the NickFlix API key (server file ~/ai/bonsai/api-key.txt)"
+  if (-not (Test-Path $models)) { "providers:" | Set-Content $models -Encoding UTF8 }
+@"
+  nickflix:
+    baseUrl: $base
+    api: openai-completions
+    apiKey: $key
+    models:
+      - id: qwen3.8-27b
+        name: NickFlix AI
+        contextWindow: 98304
+        maxTokens: 16384
+        reasoning: false
+        input: [text]
+      - id: qwen-uncensored
+        name: Qwen 27B uncensored (server, both GPUs)
+        contextWindow: 65536
+        maxTokens: 16384
+        reasoning: false
+        input: [text]
+"@ | Add-Content $models -Encoding UTF8
+  Write-Host "Model entry added ($base)."
+} else { Write-Host "Model entry already present." }
+
+# 5. Browser relay + computer use
+omp config set browser.relay true | Out-Null
+omp config set computer.enabled true | Out-Null
+omp browser-relay install | Out-Null
+
+# 6. `nickflix` command
+$cmd = Join-Path "$HOME\.bun\bin" "nickflix.cmd"
+"@echo off`r`nomp --model nickflix/qwen3.8-27b --tools read,edit,write,bash,grep,glob,eval,todo %*" | Set-Content $cmd -Encoding ASCII
+Write-Host ""
+Write-Host "Done. Open a NEW terminal and run:  nickflix" -ForegroundColor Green
+Write-Host "One-time Chrome step: chrome://extensions > Developer mode > Load unpacked > $HOME\.omp\browser-relay\extension"
