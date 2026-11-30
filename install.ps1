@@ -89,7 +89,10 @@ omp config set modelProviderOrder '["nickflix"]' | Out-Null
 
 # 6. `nickflix` command
 $cmd = Join-Path "$HOME\.bun\bin" "nickflix.cmd"
-"@echo off`r`nomp --model nickflix/qwen3.8-27b --tools read,edit,write,bash,grep,glob,eval,todo %*" | Set-Content $cmd -Encoding ASCII
+# Ask the central model manager for NickFlix AI first (it refuses to cut off someone else's request).
+"@echo off`r`ncurl.exe -s -m 10 -X POST ""https://data.shizuka.in/api/model?to=bonsai"" >nul 2>&1`r`nomp --model nickflix/qwen3.8-27b --tools read,edit,write,bash,grep,glob,eval,todo %*" | Set-Content $cmd -Encoding ASCII
+$q = Join-Path "$HOME\.bun\bin" "qwen-ai.cmd"
+"@echo off`r`necho Switching the server to the uncensored Qwen (central model manager)...`r`ncurl.exe -s -m 10 -X POST ""https://data.shizuka.in/api/model?to=qwen""`r`necho.`r`nomp --model nickflix/qwen-uncensored --tools read,edit,write,bash,grep,glob,eval,todo %*" | Set-Content $q -Encoding ASCII
 $upd = Join-Path "$HOME\.bun\bin" "smartomp-update.cmd"
 "@echo off`r`npowershell -NoProfile -ExecutionPolicy Bypass -Command ""irm https://raw.githubusercontent.com/$Repo/main/install.ps1 | iex""" | Set-Content $upd -Encoding ASCII
 Write-Host ""

@@ -23,6 +23,8 @@ git clone https://github.com/Nicolaslahri/smartomp ~/smartomp && ~/smartomp/inst
 Update later: `smartomp update`. Other commands: `smartomp status`, `smartomp watch` (live log of every step), `smartomp model bonsai|qwen`, `nickflix`, `qwen-ai`.
 
 ## Models on the server (port 8090, one at a time)
+Switching goes through ONE central manager on the server: `GET/POST https://data.shizuka.in/api/model?to=bonsai|qwen` (refuses while the model is answering someone; `&force=1` overrides). The guide page buttons, `smartomp model`, `nickflix` and `qwen-ai` all use it.
+
 - `qwen3.8-27b`: NickFlix AI (Bonsai), the default, ~160 tok/s, sees images (vision module).
 - `qwen-uncensored`: Huihui Qwen 27B abliterated, both GPUs, ~55 tok/s. Switch on the server with `~/ai/use-model.sh qwen|bonsai`.
 

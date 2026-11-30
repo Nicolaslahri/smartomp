@@ -1,6 +1,6 @@
 #!/bin/sh
 # NickFlix AI (Bonsai 2.5 27B on the server's 3080 Ti) in omp. Switches the server back to Bonsai if Qwen is running.
-ssh -o BatchMode=yes -o ConnectTimeout=5 nickflix@192.168.0.62 'docker ps --format "{{.Names}}" | grep -qx bonsai || ~/ai/use-model.sh bonsai' >&2
+"$(dirname "$(readlink -f "$0")")/smartomp-model" bonsai || { echo "Could not get bonsai running on the server (see the message above)." >&2; exit 1; }
 export HYPERFRAMES_NO_TELEMETRY=1
 export OMP_NO_WEBP=1   # llama.cpp vision cannot decode WebP; send PNG/JPEG
 exec omp --model nickflix/qwen3.8-27b --tools read,edit,write,bash,grep,glob,eval,todo "$@"

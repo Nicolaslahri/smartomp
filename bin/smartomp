@@ -5,6 +5,7 @@
 #   smartomp model bonsai|qwen   switch the model on the server
 #   smartomp watch    live view of every step omp takes (follows the newest session log)
 REPO="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+API=https://data.shizuka.in/api/model   # central model manager on the server
 case "$1" in
   update) git -C "$REPO" pull --ff-only && bun install -g @oh-my-pi/pi-coding-agent@latest && "$REPO/install.sh" && omp --version ;;
   status) echo "repo: $REPO ($(git -C "$REPO" log -1 --format='%h %s'))"; ls "$HOME/.omp/agent/skills" | tr '\n' ' '; echo
