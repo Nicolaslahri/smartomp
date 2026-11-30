@@ -1,0 +1,14 @@
+# SearXNG: self-hosted meta search (Google, Bing, DuckDuckGo, ...), no API keys.
+# Only for the NickFlix AI web proxy: bound to 127.0.0.1, never on the network.
+name: searxng
+services:
+  searxng:
+    image: searxng/searxng:latest
+    container_name: searxng
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8898:8080"
+    volumes:
+      - ./settings.yml:/etc/searxng/settings.yml:ro
+    environment:
+      SEARXNG_BASE_URL: http://127.0.0.1:8898/

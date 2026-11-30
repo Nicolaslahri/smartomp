@@ -1,0 +1,31 @@
+# Uncensored Qwen3.8 27B (Huihui abliterated, IQ3_S + MTP) split across BOTH GPUs (3080 Ti + 2070).
+# Same port 8090 and same API key as Bonsai: only one of the two runs at a time (see ~/ai/use-model.sh).
+services:
+  qwen:
+    image: llama-prism:75-86
+    container_name: qwen
+    restart: unless-stopped   # only the model running last comes back after a reboot
+    ports:
+      - "127.0.0.1:8089:8090"   # internal only; the public :8090 is the ai-proxy (web search + pass-through)
+    volumes:
+      - /mnt/fast/ai/models:/models:ro
+    environment:
+      LLAMA_ARG_CHAT_TEMPLATE_KWARGS: '{"reasoning_effort":"medium"}'
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["GPU-1502906a-d5e0-9074-634b-6125de9080f3", "GPU-92abcc30-c409-8077-047d-46dfcfa45189"]   # 2070 + 3080 Ti
+              capabilities: [gpu]
+    command: >
+      -m /models/Huihui-Qwen3.8-27B-abliterated-GSQ-RCO-IQ3_S-mtp.gguf
+      -ngl 99 -sm layer -ts 12,7 -c 65536 -np 1 -fa on -ctk q8_0 -ctv q8_0 -b 2048 -ub 512 --fit off
+      --spec-type draft-mtp --spec-draft-n-min 0 --spec-draft-n-max 3 --spec-draft-p-min 0.1
+      --jinja --alias qwen-uncensored --reasoning off --reasoning-budget 4096
+      --host 0.0.0.0 --port 8090 --metrics
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:8090/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 180s

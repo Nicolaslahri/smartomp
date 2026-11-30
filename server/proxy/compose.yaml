@@ -1,0 +1,15 @@
+# NickFlix AI front door on :8090 (home network + Tailscale only).
+# Passes everything straight through to the model (127.0.0.1:8089), and adds the model
+# "nickflix-web": the same model, with live web search (SearXNG) done on the server.
+name: ai-proxy
+services:
+  ai-proxy:
+    build: .
+    image: ai-proxy:latest
+    container_name: ai-proxy
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      LISTEN: "192.168.0.62:8090,100.90.21.7:8090"
+      UPSTREAM: http://127.0.0.1:8089
+      SEARXNG: http://127.0.0.1:8898
