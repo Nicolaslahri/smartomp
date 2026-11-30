@@ -26,6 +26,12 @@ The upstream skills `hyperframes`, `hyperframes-cli`, `hyperframes-registry` and
 - Pacing: a new beat every 2-4 s, a title hook in the first 1.5 s, and an end card with the message.
 - Check the registry (`hyperframes-registry`) for ready effects, transitions and caption styles before hand-writing them.
 
+## Stay out of rabbit holes (learned 2026-11-30)
+- Keep every scene in ONE composition (`index.html`) unless the video is longer than about 45 s. Text that is invisible inside separate sub-composition files was the main failure on the first long test.
+- Max 3 attempts per bug. After that, **rewrite that scene more simply**. Never read HyperFrames or GSAP source code in node_modules, and never debug the renderer.
+- Prefer registry blocks (`npx hyperframes catalog` / `add`) for effects over hand-written ones.
+- Build a 10-15 s version first, render a draft, then extend it to the full length.
+
 ## The fast loop
 1. Plan the scenes in 5-8 lines (time, visual, text, motion). Don't ask questions unless the request is ambiguous.
 2. Write `index.html` and the scene compositions in ONE go.
