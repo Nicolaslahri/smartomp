@@ -80,9 +80,12 @@ if (-not ((Test-Path $models) -and (Select-String -Path $models -Pattern "^\s+ni
 } else { Write-Host "Model entry already present." }
 
 # 5. Browser relay + computer use
+Write-Host "Configuring omp (browser relay, computer use)..."
 omp config set browser.relay true | Out-Null
 omp config set computer.enabled true | Out-Null
-omp browser-relay install | Out-Null
+$j = Start-Job { omp browser-relay install }
+if (-not (Wait-Job $j -Timeout 60)) { Stop-Job $j; Write-Host "browser relay install timed out, skipped (run later: omp browser-relay install)" -ForegroundColor Yellow }
+Remove-Job $j -Force -ErrorAction SilentlyContinue
 # plain `omp` uses the server model too
 omp config set modelRoles '{"default":"nickflix/qwen3.8-27b","smol":"nickflix/qwen3.8-27b","slow":"nickflix/qwen3.8-27b","plan":"nickflix/qwen3.8-27b"}' | Out-Null
 omp config set modelProviderOrder '["nickflix"]' | Out-Null
