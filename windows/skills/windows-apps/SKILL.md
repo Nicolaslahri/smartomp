@@ -24,6 +24,4 @@ Office: prefer editing files directly (docx/xlsx via scripts) over driving the U
 Media keys (windows-system). Search: focus Spotify, `^l`, type, `{ENTER}`.
 
 ## Adobe Premiere Pro
-- Script it, don't click it. Premiere is driven through its scripting API (ExtendScript/UXP), using a Premiere MCP plugin when one is installed. Clicking timelines is unreliable.
-- Without the plugin, do only simple UI steps: open a project with `Invoke-Item project.prproj`, use menus through `win.menu.select([...])`, and export with the user's preset.
-- For cuts, subtitles and silence removal, prefer ffmpeg/auto-editor scripts on the media files, then import the result.
+Use the **premiere-pro** skill: Premiere is scripted through the smartomp bridge (`ppro ping`, `ppro info`, `ppro run script.jsx`). Never click the timeline or screenshot to learn the project.

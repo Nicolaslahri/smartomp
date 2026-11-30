@@ -93,6 +93,21 @@ $cmd = Join-Path "$HOME\.bun\bin" "nickflix.cmd"
 "@echo off`r`ncurl.exe -s -m 10 -X POST ""https://data.shizuka.in/api/model?to=bonsai"" >nul 2>&1`r`nomp --model nickflix/qwen3.8-27b --tools read,edit,write,bash,grep,glob,eval,todo %*" | Set-Content $cmd -Encoding ASCII
 $q = Join-Path "$HOME\.bun\bin" "qwen-ai.cmd"
 "@echo off`r`necho Switching the server to the uncensored Qwen (central model manager)...`r`ncurl.exe -s -m 10 -X POST ""https://data.shizuka.in/api/model?to=qwen""`r`necho.`r`nomp --model nickflix/qwen-uncensored --tools read,edit,write,bash,grep,glob,eval,todo %*" | Set-Content $q -Encoding ASCII
+# 7. Premiere Pro bridge (scripts run inside Premiere, no screenshots) + `ppro` command
+$cep = Join-Path $env:APPDATA "Adobe\CEP\extensions\smartomp-bridge"
+Remove-Item $cep -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force (Split-Path $cep) | Out-Null
+Copy-Item (Join-Path $src.FullName "windows\premiere") $cep -Recurse
+foreach ($v in 9..13) {   # allow unsigned CEP extensions (needed for our own local bridge)
+  $k = "HKCU:\Software\Adobe\CSXS.$v"
+  New-Item -Path $k -Force | Out-Null
+  Set-ItemProperty -Path $k -Name PlayerDebugMode -Value "1" -Type String
+}
+$pbin = Join-Path $Agent "bin"; New-Item -ItemType Directory -Force $pbin | Out-Null
+Copy-Item (Join-Path $src.FullName "windows\bin\ppro.ps1") (Join-Path $pbin "ppro.ps1") -Force
+"@echo off`r`npowershell -NoProfile -ExecutionPolicy Bypass -File ""$pbin\ppro.ps1"" %*" | Set-Content (Join-Path "$HOME\.bun\bin" "ppro.cmd") -Encoding ASCII
+Write-Host "Premiere bridge installed (restart Premiere once; check with: ppro ping)."
+
 $upd = Join-Path "$HOME\.bun\bin" "smartomp-update.cmd"
 "@echo off`r`npowershell -NoProfile -ExecutionPolicy Bypass -Command ""irm https://raw.githubusercontent.com/$Repo/main/install.ps1 | iex""" | Set-Content $upd -Encoding ASCII
 Write-Host ""

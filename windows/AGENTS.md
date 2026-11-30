@@ -16,8 +16,9 @@ Always run those commands over SSH: `ssh nickflix@192.168.0.62 "<command>"` (or 
 |---|---|
 | anything on a website | fast-chrome |
 | a video: motion graphics, explainer, promo, Short, title card | motion-graphics first, then hyperframes + hyperframes-cli |
+| editing in Adobe Premiere Pro (cuts, Shorts, titles, captions, keyframes, export) | premiere-pro (scripted via `ppro`, no screenshots) |
 | a desktop app: open, focus, read, click, type, close | windows-desktop |
-| a specific app (Explorer, Notepad, Office, WhatsApp, Discord, Spotify, Premiere) | windows-apps (with windows-desktop) |
+| a specific app (Explorer, Notepad, Office, WhatsApp, Discord, Spotify) | windows-apps (with windows-desktop) |
 | files, disk, processes, apps (winget), network, audio, settings, power | windows-system |
 
 ## How to work: fast

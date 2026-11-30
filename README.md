@@ -30,5 +30,13 @@ Switching goes through ONE central manager on the server: `GET/POST https://data
 
 No secrets are stored in this repo (and none are needed).
 
+## Adobe Premiere Pro (Windows)
+The installer adds a small local bridge inside Premiere (`%APPDATA%/Adobe/CEP/extensions/smartomp-bridge`, listens on 127.0.0.1:7171 only) and a `ppro` command. The agent edits by sending scripts, not by clicking and taking screenshots, which keeps the context small.
+
+- Restart Premiere once after installing, then check with `ppro ping`. If it does not answer, open **Window > Extensions > smartomp bridge** once.
+- `ppro info` shows the project and timeline as JSON; `ppro run edit.jsx` runs a script; `ppro frame 12` saves one frame as PNG.
+- Text and title animations are rendered with HyperFrames (transparent MOV) and placed on upper tracks, or come from .mogrt templates.
+- Skill: `windows/skills/premiere-pro` (with recipes for Shorts, silence removal, beat zooms, lower thirds, B-roll).
+
 ## Motion graphics
 The [HyperFrames](https://github.com/heygen-com/hyperframes) skills (HeyGen, Apache-2.0) are fetched fresh from upstream by the installers, plus our own `motion-graphics` house rules (no telemetry, no cloud, local render, quality bar). Ask: "make a 30 second video about ...".
