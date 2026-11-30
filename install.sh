@@ -12,7 +12,7 @@ HF="$HOME/.cache/smartomp/hyperframes"
 if [ -d "$HF/.git" ]; then git -C "$HF" pull -q --ff-only || true; else rm -rf "$HF"; git clone -q --depth 1 --filter=blob:none --sparse https://github.com/heygen-com/hyperframes "$HF" && git -C "$HF" sparse-checkout set skills; fi
 for s in hyperframes hyperframes-cli hyperframes-registry media-use; do rm -rf "$A/skills/$s"; cp -r "$HF/skills/$s" "$A/skills/$s"; done
 if ! grep -q "^  nickflix:" "$A/models.yml" 2>/dev/null; then
-  read -rsp "Paste the NickFlix API key: " KEY; echo
+  KEY=local   # the server needs no key on the home network / Tailscale (since 2026-11-30)
   [ -f "$A/models.yml" ] || echo "providers:" > "$A/models.yml"
   cat >> "$A/models.yml" <<YML
   nickflix:

@@ -1,7 +1,7 @@
 # NickFlix AI installer for Windows. One line in PowerShell:
 #   irm https://raw.githubusercontent.com/Nicolaslahri/smartomp/main/install.ps1 | iex
 # Installs oh-my-pi (omp), the Windows + common skills, ground rules, the NickFlix model entry and a `nickflix` command.
-# The API key is asked once and stored only in %USERPROFILE%\.omp\agent\models.yml (never in git).
+# No API key needed: the server answers on the home network and Tailscale only.
 $ErrorActionPreference = "Stop"
 $Repo = "Nicolaslahri/smartomp"
 $Agent = Join-Path $HOME ".omp\agent"
@@ -55,7 +55,7 @@ if (-not ((Test-Path $models) -and (Select-String -Path $models -Pattern "^\s+ni
     try { Invoke-WebRequest "http://${h}:8090/health" -TimeoutSec 3 -UseBasicParsing | Out-Null; $base = "http://${h}:8090/v1"; break } catch {}
   }
   if (-not $base) { $base = "http://100.90.21.7:8090/v1"; Write-Host "Server not reachable right now; using the Tailscale address." -ForegroundColor Yellow }
-  $key = Read-Host "Paste the NickFlix API key (server file ~/ai/bonsai/api-key.txt)"
+  $key = "local"   # the server needs no key on the home network / Tailscale (since 2026-11-30)
   if (-not (Test-Path $models)) { "providers:" | Set-Content $models -Encoding UTF8 }
 @"
   nickflix:
