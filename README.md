@@ -20,7 +20,7 @@ Update later: `smartomp-update` (re-runs the installer; keeps your key).
 ```bash
 git clone https://github.com/Nicolaslahri/smartomp ~/smartomp && ~/smartomp/install.sh
 ```
-Update later: `smartomp update`. Other commands: `smartomp status`, `smartomp model bonsai|qwen`, `nickflix`, `qwen-ai`.
+Update later: `smartomp update`. Other commands: `smartomp status`, `smartomp watch` (live log of every step), `smartomp model bonsai|qwen`, `nickflix`, `qwen-ai`.
 
 ## Models on the server (port 8090, one at a time)
 - `qwen3.8-27b`: NickFlix AI (Bonsai), the default, ~160 tok/s, sees images (vision module).

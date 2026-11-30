@@ -43,6 +43,8 @@ foreach ($s in @("hyperframes","hyperframes-cli","hyperframes-registry","media-u
   }
 }
 [Environment]::SetEnvironmentVariable("HYPERFRAMES_NO_TELEMETRY","1","User"); $env:HYPERFRAMES_NO_TELEMETRY = "1"
+# llama.cpp vision cannot decode WebP: make omp send PNG/JPEG
+[Environment]::SetEnvironmentVariable("OMP_NO_WEBP","1","User"); $env:OMP_NO_WEBP = "1"
 Write-Host "Skills and rules installed."
 
 # 4. Model entry (server address + key)

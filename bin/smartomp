@@ -3,11 +3,13 @@
 #   smartomp update   pull the latest skills/rules from GitHub, update omp and HyperFrames skills, install
 #   smartomp status   show installed skills and which model runs on the server
 #   smartomp model bonsai|qwen   switch the model on the server
+#   smartomp watch    live view of every step omp takes (follows the newest session log)
 REPO="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 case "$1" in
   update) git -C "$REPO" pull --ff-only && bun install -g @oh-my-pi/pi-coding-agent@latest && "$REPO/install.sh" && omp --version ;;
   status) echo "repo: $REPO ($(git -C "$REPO" log -1 --format='%h %s'))"; ls "$HOME/.omp/agent/skills" | tr '\n' ' '; echo
           ssh -o BatchMode=yes -o ConnectTimeout=5 nickflix@192.168.0.62 '~/ai/use-model.sh status' ;;
+  watch)  exec python3 "$REPO/bin/smartomp-watch.py" ;;
   model)  ssh -o BatchMode=yes nickflix@192.168.0.62 "~/ai/use-model.sh $2" ;;
-  *) echo "usage: smartomp update | status | model bonsai|qwen" ;;
+  *) echo "usage: smartomp update | status | watch | model bonsai|qwen" ;;
 esac

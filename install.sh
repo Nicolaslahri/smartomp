@@ -38,6 +38,6 @@ fi
 omp config set browser.relay true >/dev/null; omp config set computer.enabled true >/dev/null
 # plain `omp` uses the server model too
 omp config set modelRoles '{"default":"nickflix/qwen3.8-27b","smol":"nickflix/qwen3.8-27b","slow":"nickflix/qwen3.8-27b","plan":"nickflix/qwen3.8-27b"}' >/dev/null; omp config set modelProviderOrder '["nickflix"]' >/dev/null
-fish -c "set -Ux HYPERFRAMES_NO_TELEMETRY 1" 2>/dev/null || true
+fish -c "set -Ux HYPERFRAMES_NO_TELEMETRY 1; set -Ux OMP_NO_WEBP 1" 2>/dev/null || true
 mkdir -p "$HOME/.local/bin"; for b in bin/*; do ln -sf "$PWD/$b" "$HOME/.local/bin/$(basename "$b")"; done
 echo "NickFlix AI skills installed: $(ls "$A/skills" | tr '\n' ' ')"

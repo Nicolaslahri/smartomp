@@ -4,4 +4,5 @@
 # Refuses to start if Qwen is not actually running, so you never talk to Bonsai by mistake.
 ssh -o BatchMode=yes -o ConnectTimeout=5 nickflix@192.168.0.62 'docker ps --format "{{.Names}}" | grep -qx qwen || ~/ai/use-model.sh qwen' >&2 || { echo "Qwen is not running on the server, not starting." >&2; exit 1; }
 export HYPERFRAMES_NO_TELEMETRY=1
+export OMP_NO_WEBP=1   # llama.cpp vision cannot decode WebP; send PNG/JPEG
 exec omp --model nickflix/qwen-uncensored --tools read,edit,write,bash,grep,glob,eval,todo "$@"
