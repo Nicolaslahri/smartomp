@@ -87,8 +87,12 @@ $j = Start-Job { omp browser-relay install }
 if (-not (Wait-Job $j -Timeout 60)) { Stop-Job $j; Write-Host "browser relay install timed out, skipped (run later: omp browser-relay install)" -ForegroundColor Yellow }
 Remove-Job $j -Force -ErrorAction SilentlyContinue
 # plain `omp` uses the server model too
-omp config set modelRoles '{"default":"nickflix/qwen3.8-27b","smol":"nickflix/qwen3.8-27b","slow":"nickflix/qwen3.8-27b","plan":"nickflix/qwen3.8-27b"}' | Out-Null
-omp config set modelProviderOrder '["nickflix"]' | Out-Null
+# Windows PowerShell 5.1 strips double quotes from native-command arguments: escape them there
+$roles = '{"default":"nickflix/qwen3.8-27b","smol":"nickflix/qwen3.8-27b","slow":"nickflix/qwen3.8-27b","plan":"nickflix/qwen3.8-27b"}'
+$order = '["nickflix"]'
+if ($PSVersionTable.PSVersion.Major -lt 7) { $roles = $roles -replace '"', '\"'; $order = $order -replace '"', '\"' }
+omp config set modelRoles $roles | Out-Null
+omp config set modelProviderOrder $order | Out-Null
 
 # 6. `nickflix` command
 $cmd = Join-Path "$HOME\.bun\bin" "nickflix.cmd"
