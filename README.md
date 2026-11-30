@@ -1,4 +1,4 @@
-# NickFlix AI
+# smartomp: NickFlix AI for oh-my-pi
 
 Agent setup for **oh-my-pi (omp)** running on the NickFlix home server model (Bonsai 2.5 27B on an RTX 3080 Ti). It includes skills split per OS, so each machine only loads what it needs.
 
@@ -10,14 +10,17 @@ windows/AGENTS.md + windows/skills/ Windows desktop (UI Automation), system, app
 
 ## Install on Windows (one line in PowerShell)
 ```powershell
-irm https://raw.githubusercontent.com/Nicolaslahri/nickflix-ai/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/Nicolaslahri/smartomp/main/install.ps1 | iex
 ```
 Then open a new terminal and run `nickflix`. The installer asks once for the API key (on the server: `~/ai/bonsai/api-key.txt`).
 
-## Install or update on Linux
+Update later: `smartomp-update` (re-runs the installer; keeps your key).
+
+## Install on Linux
 ```bash
-git pull && ./install.sh
+git clone https://github.com/Nicolaslahri/smartomp ~/smartomp && ~/smartomp/install.sh
 ```
+Update later: `smartomp update`. Other commands: `smartomp status`, `smartomp model bonsai|qwen`, `nickflix`, `qwen-ai`.
 
 ## Models on the server (port 8090, one at a time)
 - `qwen3.8-27b`: NickFlix AI (Bonsai), the default, ~160 tok/s.

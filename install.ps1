@@ -1,9 +1,9 @@
 # NickFlix AI installer for Windows. One line in PowerShell:
-#   irm https://raw.githubusercontent.com/Nicolaslahri/nickflix-ai/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/Nicolaslahri/smartomp/main/install.ps1 | iex
 # Installs oh-my-pi (omp), the Windows + common skills, ground rules, the NickFlix model entry and a `nickflix` command.
 # The API key is asked once and stored only in %USERPROFILE%\.omp\agent\models.yml (never in git).
 $ErrorActionPreference = "Stop"
-$Repo = "Nicolaslahri/nickflix-ai"
+$Repo = "Nicolaslahri/smartomp"
 $Agent = Join-Path $HOME ".omp\agent"
 Write-Host "== NickFlix AI setup ==" -ForegroundColor Cyan
 
@@ -21,7 +21,7 @@ if (-not (Get-Command omp -ErrorAction SilentlyContinue)) {
 }
 
 # 3. Skills + ground rules from the repo
-$tmp = Join-Path $env:TEMP "nickflix-ai"
+$tmp = Join-Path $env:TEMP "smartomp"
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 Invoke-WebRequest "https://github.com/$Repo/archive/refs/heads/main.zip" -OutFile "$tmp.zip"
 Expand-Archive "$tmp.zip" $tmp -Force
@@ -76,6 +76,9 @@ omp browser-relay install | Out-Null
 # 6. `nickflix` command
 $cmd = Join-Path "$HOME\.bun\bin" "nickflix.cmd"
 "@echo off`r`nomp --model nickflix/qwen3.8-27b --tools read,edit,write,bash,grep,glob,eval,todo %*" | Set-Content $cmd -Encoding ASCII
+$upd = Join-Path "$HOME\.bun\bin" "smartomp-update.cmd"
+"@echo off`r`npowershell -NoProfile -ExecutionPolicy Bypass -Command ""irm https://raw.githubusercontent.com/$Repo/main/install.ps1 | iex""" | Set-Content $upd -Encoding ASCII
 Write-Host ""
+Write-Host "Update later with:  smartomp-update"
 Write-Host "Done. Open a NEW terminal and run:  nickflix" -ForegroundColor Green
 Write-Host "One-time Chrome step: chrome://extensions > Developer mode > Load unpacked > $HOME\.omp\browser-relay\extension"

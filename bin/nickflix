@@ -1,0 +1,4 @@
+#!/bin/sh
+# NickFlix AI (Bonsai 2.5 27B on the server's 3080 Ti) in omp. Switches the server back to Bonsai if Qwen is running.
+ssh -o BatchMode=yes -o ConnectTimeout=5 nickflix@192.168.0.62 'docker ps --format "{{.Names}}" | grep -qx bonsai || ~/ai/use-model.sh bonsai' >&2
+exec omp --model nickflix/qwen3.8-27b --tools read,edit,write,bash,grep,glob,eval,todo "$@"

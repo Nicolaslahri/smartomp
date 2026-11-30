@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# NickFlix AI installer for Linux (Hyprland PC). Run from the repo:  ./install.sh
+# smartomp installer for Linux (Hyprland PC). First time:  git clone https://github.com/Nicolaslahri/smartomp && smartomp/install.sh
+# Later updates:  smartomp update
 # Syncs the common + linux skills and the ground rules into ~/.omp/agent. Never touches models.yml if a nickflix entry exists.
 set -e
 cd "$(dirname "$0")"
@@ -31,4 +32,5 @@ YML
   chmod 600 "$A/models.yml"
 fi
 omp config set browser.relay true >/dev/null; omp config set computer.enabled true >/dev/null
+mkdir -p "$HOME/.local/bin"; for b in bin/*; do ln -sf "$PWD/$b" "$HOME/.local/bin/$(basename "$b")"; done
 echo "NickFlix AI skills installed: $(ls "$A/skills" | tr '\n' ' ')"
