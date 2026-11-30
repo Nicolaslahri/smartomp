@@ -3,7 +3,8 @@
 Listens on :8090 (home network + Tailscale) and passes every request straight through to
 the model server (llama.cpp on 127.0.0.1:8089), streaming included.
 
-One extra model, "nickflix-web": the same model with live web search done here on the server.
+One extra model, "nickflix-web": the same model WITH INTERNET ACCESS as tools it calls itself
+(web_search via self-hosted SearXNG, open_url), in a tool loop run here on the server.
 For each chat request to it:
   1. ask the model (short, no thinking) whether the last message needs the web, and for queries;
   2. search SearXNG (self-hosted, no API keys), read the top pages;
@@ -97,7 +98,7 @@ async def searx(q, recent=False):
         return []
 
 
-async def read_page(url):
+async def read_page(url, limit=2500):
     try:
         async with session.get(url, timeout=ClientTimeout(total=7),
                                headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) NickFlixAI/1.0"}) as r:
@@ -105,7 +106,7 @@ async def read_page(url):
                 return ""
             html = await r.text(errors="ignore")
         text = await asyncio.to_thread(trafilatura.extract, html, include_comments=False, include_tables=True)
-        return (text or "")[:2500]
+        return (text or "")[:limit]
     except Exception:
         return ""
 
@@ -129,7 +130,146 @@ async def web_context(queries):
     return results, "\n\n".join(blocks)
 
 
+# ---------- the model's own tools: it KNOWS it has internet access and calls them itself ----------
+TOOLS = [
+    {"type": "function", "function": {
+        "name": "web_search",
+        "description": "Search the internet (Google, Bing, DuckDuckGo and more). Returns the top results with the text of the best pages. Use it for anything current, specific or that you are not sure about.",
+        "parameters": {"type": "object", "properties": {
+            "query": {"type": "string", "description": "Short, specific search query"},
+            "recent": {"type": "boolean", "description": "true for news or anything from the last few weeks"}},
+            "required": ["query"]}}},
+    {"type": "function", "function": {
+        "name": "open_url",
+        "description": "Open a web page and read its main text. Use it for a link the user gives you, or to read a search result in full.",
+        "parameters": {"type": "object", "properties": {"url": {"type": "string"}}, "required": ["url"]}}},
+]
+MAX_ROUNDS = 5
+
+
+def system_note():
+    today = dt.date.today().strftime("%A %d %B %Y")
+    return (f"You are NickFlix AI. Today is {today}. You HAVE live internet access through two tools: "
+            "web_search (search the web) and open_url (read a page). Use them whenever a question needs current, "
+            "local or specific information, when the user gives you a link, or asks you to look something up. "
+            "You may call them several times (search, read a page, search again more precisely). Do not search for "
+            "things you clearly know (coding, maths, writing). When you used the web, cite sources inline as [n] "
+            "and list the URLs at the end. Never say you cannot browse the internet.")
+
+
+async def run_tool(name, args):
+    if name == "web_search":
+        q = str(args.get("query", "")).strip()
+        if not q:
+            return "error: empty query"
+        results, ctx = await web_context([(q, bool(args.get("recent")))])
+        log(f"tool web_search: {q!r} recent={bool(args.get('recent'))} -> {len(results)} results")
+        return ctx or "No results."
+    if name == "open_url":
+        url = str(args.get("url", "")).strip()
+        text = await read_page(url, limit=8000) if url.startswith("http") else ""
+        log(f"tool open_url: {url} -> {len(text)} chars")
+        return text or "Could not read that page (blocked, not HTML, or empty)."
+    return f"error: unknown tool {name}"
+
+
+def sse(obj):
+    return ("data: " + json.dumps(obj) + "\n\n").encode()
+
+
 async def handle_web_chat(request, body):
+    # An app that brings its own tools keeps them; then we fall back to searching up front.
+    if body.get("tools"):
+        return await handle_web_chat_prefetch(request, body)
+    want_stream = bool(body.get("stream"))
+    messages = list(body.get("messages", []))
+    note = system_note()
+    if messages and messages[0].get("role") == "system":
+        messages[0] = {**messages[0], "content": note + "\n\n" + text_of(messages[0].get("content"))}
+    else:
+        messages.insert(0, {"role": "system", "content": note})
+    base = {k: v for k, v in body.items() if k not in ("messages", "model", "stream", "tools", "tool_choice")}
+    created = int(dt.datetime.now().timestamp())
+    cid = f"chatcmpl-web-{created}"
+    resp = None
+    if want_stream:
+        resp = web.StreamResponse(status=200, headers={"Content-Type": "text/event-stream", "Cache-Control": "no-cache"})
+        await resp.prepare(request)
+
+    async def emit(delta, finish=None):
+        await resp.write(sse({"id": cid, "object": "chat.completion.chunk", "created": created, "model": WEB_MODEL,
+                              "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}))
+
+    answer, usage = "", None
+    for rnd in range(MAX_ROUNDS + 1):
+        req = {**base, "model": BASE_MODEL, "messages": messages, "stream": True}
+        if rnd < MAX_ROUNDS:
+            req.update(tools=TOOLS, tool_choice="auto")
+        calls, content = {}, ""
+        async with session.post(UPSTREAM + "/v1/chat/completions", json=req,
+                                timeout=ClientTimeout(total=None, sock_read=900)) as up:
+            if up.status != 200:
+                err = await up.text()
+                if want_stream:
+                    await emit({"content": f"[server error {up.status}] {err[:300]}"}, "stop")
+                    await resp.write(b"data: [DONE]\n\n")
+                    return resp
+                return web.json_response({"error": err[:500]}, status=up.status)
+            buf = b""
+            async for chunk in up.content.iter_any():
+                buf += chunk
+                while b"\n" in buf:
+                    line, buf = buf.split(b"\n", 1)
+                    line = line.strip()
+                    if not line.startswith(b"data:") or line == b"data: [DONE]":
+                        continue
+                    try:
+                        d = json.loads(line[5:])
+                    except ValueError:
+                        continue
+                    usage = d.get("usage") or usage
+                    for ch in d.get("choices", []):
+                        dl = ch.get("delta", {})
+                        for tc in dl.get("tool_calls") or []:
+                            c = calls.setdefault(tc.get("index", 0), {"id": "", "name": "", "args": ""})
+                            c["id"] = tc.get("id") or c["id"]
+                            fn = tc.get("function") or {}
+                            c["name"] = fn.get("name") or c["name"]
+                            c["args"] += fn.get("arguments") or ""
+                        if dl.get("reasoning_content") and want_stream:
+                            await emit({"reasoning_content": dl["reasoning_content"]})
+                        if dl.get("content"):
+                            content += dl["content"]
+                            if want_stream:
+                                await emit({"content": dl["content"]})
+        if not calls:
+            answer = content
+            break
+        # The model asked for tools: run them, show a short status, and go round again.
+        tool_calls = [{"id": c["id"] or f"call_{i}", "type": "function", "function": {"name": c["name"], "arguments": c["args"] or "{}"}}
+                      for i, c in sorted(calls.items())]
+        messages.append({"role": "assistant", "content": content or None, "tool_calls": tool_calls})
+        for tc in tool_calls:
+            try:
+                args = json.loads(tc["function"]["arguments"] or "{}")
+            except ValueError:
+                args = {}
+            label = args.get("query") or args.get("url") or ""
+            if want_stream:
+                await emit({"reasoning_content": f"\n🔎 {tc['function']['name']}: {label}\n"})
+            out = await run_tool(tc["function"]["name"], args)
+            messages.append({"role": "tool", "tool_call_id": tc["id"], "content": out[:16000]})
+    if want_stream:
+        await emit({}, "stop")
+        await resp.write(b"data: [DONE]\n\n")
+        await resp.write_eof()
+        return resp
+    return web.json_response({"id": cid, "object": "chat.completion", "created": created, "model": WEB_MODEL,
+                              "choices": [{"index": 0, "message": {"role": "assistant", "content": answer}, "finish_reason": "stop"}],
+                              "usage": usage or {}})
+
+
+async def handle_web_chat_prefetch(request, body):
     messages = body.get("messages", [])
     queries = await plan_search(messages)
     if queries:
