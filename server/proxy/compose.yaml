@@ -13,5 +13,7 @@ services:
       LISTEN: "192.168.0.62:8090,100.90.21.7:8090"
       UPSTREAM: http://127.0.0.1:8089
       SEARXNG: http://127.0.0.1:8898
+      PRIORITY_IPS: "192.168.0.61,100.72.65.42"   # the main PC (LAN + Tailscale)
+      PREEMPT: "1"
     volumes:
       - ./data:/data

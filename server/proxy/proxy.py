@@ -12,6 +12,7 @@ For each chat request to it:
 Apps need no search settings: choosing the model "nickflix-web" is enough.
 """
 import asyncio
+import heapq
 import datetime as dt
 import json
 import os
@@ -59,6 +60,57 @@ def apply_thinking(body):
     else:
         kw["reasoning_effort"] = level
     return {**body, "chat_template_kwargs": kw}
+
+
+# ---------- Priority device ----------
+# The model has one slot (-np 1), so requests are served one at a time. Requests from
+# PRIORITY_IPS jump the queue, and (PREEMPT=1) cut off a running request from any other
+# device, which then gets a dropped connection and can retry behind it.
+PRIORITY_IPS = {x.strip() for x in os.environ.get("PRIORITY_IPS", "").split(",") if x.strip()}
+PREEMPT = os.environ.get("PREEMPT", "1") == "1"
+GATED = ("completion", "/v1/messages", "/v1/responses", "/infill")
+
+
+class Gate:
+    """One request at a time; priority waiters first, FIFO within a class."""
+
+    def __init__(self):
+        self.holder = None      # (task, prio) while held
+        self.waiters = []       # heap of (0 prio / 1 normal, seq, future)
+        self.seq = 0
+
+    async def acquire(self, prio):
+        me = asyncio.current_task()
+        if self.holder is None and not self.waiters:
+            self.holder = (me, prio)
+            return
+        if prio and PREEMPT and self.holder and self.holder[0] is not None and not self.holder[1]:
+            log("priority: cutting off a request from another device")
+            self.holder[0].cancel()
+        fut = asyncio.get_running_loop().create_future()
+        self.seq += 1
+        heapq.heappush(self.waiters, (0 if prio else 1, self.seq, fut))
+        try:
+            await fut
+        except asyncio.CancelledError:
+            if fut.done() and not fut.cancelled():
+                self.release()     # it was handed to us as we were cancelled: pass it on
+            else:
+                fut.cancel()
+            raise
+        self.holder = (me, prio)
+
+    def release(self):
+        self.holder = None
+        while self.waiters:
+            _, _, fut = heapq.heappop(self.waiters)
+            if not fut.done():
+                self.holder = (None, None)   # reserved until the waiter wakes
+                fut.set_result(None)
+                return
+
+
+gate = Gate()
 
 
 def log(*a):
@@ -336,6 +388,17 @@ async def forward(request, data: bytes):
 
 
 async def handle(request):
+    if request.method == "POST" and any(g in request.rel_url.path for g in GATED):
+        prio = request.remote in PRIORITY_IPS
+        await gate.acquire(prio)
+        try:
+            return await _handle(request)
+        finally:
+            gate.release()
+    return await _handle(request)
+
+
+async def _handle(request):
     data = await request.read()
     path = request.rel_url.path
     if path == "/nickflix/settings":
