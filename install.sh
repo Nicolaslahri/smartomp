@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # smartomp installer for Linux (Hyprland PC). First time:  git clone https://github.com/Nicolaslahri/smartomp && smartomp/install.sh
 # Later updates:  smartomp update
-# Syncs the common + linux skills and the ground rules into ~/.omp/agent. Never touches models.yml if a nickflix entry exists.
+# Syncs the common + linux skills and the ground rules into ~/.omp/agent. Adds model entries that are missing; never changes existing ones.
 set -e
 cd "$(dirname "$0")"
 A="$HOME/.omp/agent"; mkdir -p "$A/skills"
@@ -32,6 +32,24 @@ if ! grep -q "^  nickflix:" "$A/models.yml" 2>/dev/null; then
         maxTokens: 16384
         reasoning: false
         input: [text]
+YML
+  chmod 600 "$A/models.yml"
+fi
+# The main PC's model (added 2026-12-03): added on its own so machines installed earlier get it too
+if ! grep -q "^  nickflix-pc:" "$A/models.yml" 2>/dev/null; then
+  cat >> "$A/models.yml" <<YML
+  # Looped Qwen3.8-Flash-Next on the main PC's RTX 4090, through the same server address. Answers only while the main PC serves it.
+  nickflix-pc:
+    baseUrl: http://192.168.0.62:8090/v1
+    api: openai-completions
+    apiKey: local
+    models:
+      - id: qwen3.8-flash-next
+        name: Flash Next (main PC)
+        contextWindow: 131072
+        maxTokens: 16384
+        reasoning: false
+        input: [text, image]
 YML
   chmod 600 "$A/models.yml"
 fi

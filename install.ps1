@@ -78,6 +78,26 @@ if (-not ((Test-Path $models) -and (Select-String -Path $models -Pattern "^\s+ni
 "@ | Add-Content $models -Encoding UTF8
   Write-Host "Model entry added ($base)."
 } else { Write-Host "Model entry already present." }
+# The main PC's model (added 2026-12-03): added on its own so machines installed earlier get it too
+if (-not (Select-String -Path $models -Pattern "^\s+nickflix-pc:" -Quiet)) {
+  $m = Select-String -Path $models -Pattern "baseUrl:\s*(http://[0-9.]+:8090/v1)" | Select-Object -First 1
+  $pcbase = if ($m) { $m.Matches[0].Groups[1].Value } else { "http://100.90.21.7:8090/v1" }
+@"
+  # Looped Qwen3.8-Flash-Next on the main PC's RTX 4090, through the same server address. Answers only while the main PC serves it.
+  nickflix-pc:
+    baseUrl: $pcbase
+    api: openai-completions
+    apiKey: local
+    models:
+      - id: qwen3.8-flash-next
+        name: Flash Next (main PC)
+        contextWindow: 131072
+        maxTokens: 16384
+        reasoning: false
+        input: [text, image]
+"@ | Add-Content $models -Encoding UTF8
+  Write-Host "Main PC model entry added ($pcbase)."
+}
 
 # 5. Browser relay + computer use
 Write-Host "Configuring omp (browser relay, computer use)..."
@@ -98,6 +118,8 @@ omp config set modelProviderOrder $order | Out-Null
 $cmd = Join-Path "$HOME\.bun\bin" "nickflix.cmd"
 # Ask the central model manager for NickFlix AI first (it refuses to cut off someone else's request).
 "@echo off`r`ncurl.exe -s -m 10 -X POST ""https://data.shizuka.in/api/model?to=bonsai"" >nul 2>&1`r`nomp --model nickflix/qwen3.8-27b --tools read,edit,write,bash,grep,glob,eval,todo %*" | Set-Content $cmd -Encoding ASCII
+$f = Join-Path "$HOME\.bun\bin" "flashnext.cmd"
+"@echo off`r`nomp --model nickflix-pc/qwen3.8-flash-next --tools read,edit,write,bash,grep,glob,eval,todo %*" | Set-Content $f -Encoding ASCII
 $q = Join-Path "$HOME\.bun\bin" "qwen-ai.cmd"
 "@echo off`r`necho Switching the server to the uncensored Qwen (central model manager)...`r`ncurl.exe -s -m 10 -X POST ""https://data.shizuka.in/api/model?to=qwen""`r`necho.`r`nomp --model nickflix/qwen-uncensored --tools read,edit,write,bash,grep,glob,eval,todo %*" | Set-Content $q -Encoding ASCII
 # 7. Premiere Pro bridge (scripts run inside Premiere, no screenshots) + `ppro` command
