@@ -91,7 +91,7 @@ if (-not (Select-String -Path $models -Pattern "^\s+nickflix-pc:" -Quiet)) {
     models:
       - id: qwen3.8-flash-next
         name: Flash Next (main PC)
-        contextWindow: 131072
+        contextWindow: 262144
         maxTokens: 16384
         reasoning: false
         input: [text, image]

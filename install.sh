@@ -46,7 +46,7 @@ if ! grep -q "^  nickflix-pc:" "$A/models.yml" 2>/dev/null; then
     models:
       - id: qwen3.8-flash-next
         name: Flash Next (main PC)
-        contextWindow: 131072
+        contextWindow: 262144
         maxTokens: 16384
         reasoning: false
         input: [text, image]
